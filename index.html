@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>my冒険の書｜プライベート・ギルド</title>
+
+  <!-- PWA設定 -->
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="my冒険の書">
+  <meta name="theme-color" content="#0B101B">
+  <link rel="icon" type="image/png" href="./icon.png">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: DotGothic16 (RPG風ドット) & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            rpg: ['"DotGothic16"', 'monospace'],
+            sans: ['"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            rpg: {
+              bg: '#0B101B',
+              panel: '#131C31',
+              panelLight: '#1B2742',
+              border: '#E2E8F0',
+              gold: '#FBBF24',
+              goldDark: '#D97706',
+              hp: '#10B981',
+              mp: '#38BDF8',
+              danger: '#F43F5E',
+              text: '#F8FAFC',
+              muted: '#94A3B8',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #0B101B;
+      background-image:
+        radial-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+        radial-gradient(rgba(251, 191, 36, 0.05) 1px, #0B101B 1px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+      color: #F8FAFC;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .rpg-window {
+      background: linear-gradient(180deg, #16213A 0%, #0F172A 100%);
+      border: 2px solid #E2E8F0;
+      box-shadow:
+        inset 0 0 0 2px #0B101B,
+        inset 0 0 0 4px #475569,
+        0 6px 0 rgba(0, 0, 0, 0.45);
+      border-radius: 6px;
+    }
+
+    .rpg-card {
+      background: #152038;
+      border: 2px solid #475569;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+      border-radius: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .rpg-card:hover {
+      border-color: #94A3B8;
+    }
+
+    .rpg-btn {
+      border: 2px solid #E2E8F0;
+      box-shadow: 0 3px 0 #020617;
+      border-radius: 4px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+    }
+    .rpg-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #020617;
+    }
+
+    .rpg-input {
+      background-color: #090E1A;
+      border: 2px solid #475569;
+      color: #F8FAFC;
+      border-radius: 4px;
+    }
+    .rpg-input:focus {
+      outline: none;
+      border-color: #FBBF24;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(-6px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop {
+      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .sticky-yellow {
+      background: #FEF3C7;
+      color: #1E293B;
+      border: 2px solid #F59E0B;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45);
+    }
+    .sticky-pink {
+      background: #FFE4E6;
+      color: #1E293B;
+      border: 2px solid #F43F5E;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45);
+    }
+    .sticky-blue {
+      background: #E0F2FE;
+      color: #1E293B;
+      border: 2px solid #0284C7;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45);
+    }
+    .sticky-green {
+      background: #D1FAE5;
+      color: #1E293B;
+      border: 2px solid #10B981;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .pb-safe {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-rpg-gold selection:text-slate-950 pb-20 sm:pb-0">
+
+  <!-- 復元用ファイル入力（非表示） -->
+  <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" onchange="handleImportJSONFile(event)" />
+
+  <!-- RPGメッセージ風トースト通知 -->
+  <div id="toast-container" class="fixed bottom-20 sm:bottom-4 right-3 sm:right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs sm:max-w-sm"></div>
+
+  <!-- ステータスバー＆PC用ナビゲーション -->
+  <header class="sticky top-0 z-30 bg-rpg-bg/95 backdrop-blur-md border-b-2 border-slate-700">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 pt-2.5 pb-2">
+
+      <div class="rpg-window px-3 py-2 mb-0 sm:mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded bg-slate-900 border-2 border-rpg-gold flex items-center justify-center text-base sm:text-lg shrink-0 shadow-inner">
+            📖
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <h1 class="font-rpg text-sm sm:text-lg tracking-wider text-rpg-gold drop-shadow">
+                my冒険の書
+              </h1>
+              <span class="font-rpg text-[11px] sm:text-xs px-1.5 sm:px-2 py-0.5 bg-slate-900 border border-rpg-gold text-rpg-gold rounded">
+                Lv.<strong id="player-level">1</strong>
+              </span>
+              <span id="sync-status-badge" class="font-rpg text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500 text-emerald-300">
+                💾 端末保存済
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2.5">
+          <div id="today-goal-badge" class="font-rpg flex items-center gap-1 px-2 py-1 rounded bg-slate-900 border border-slate-600 text-[11px] sm:text-xs text-slate-200" title="1日3個クリアでデイリー達成！">
+            <span id="today-goal-icon">🔥</span>
+            <span class="hidden sm:inline">本日討伐</span>
+            <strong id="today-cleared-count" class="text-rpg-gold">0</strong>/3
+          </div>
+
+          <div class="hidden md:flex items-center gap-2 px-2.5 py-1 rounded bg-slate-900 border border-slate-600 text-xs font-rpg">
+            <span class="text-emerald-400">EXP</span>
+            <div class="w-20 h-2 bg-slate-800 border border-slate-600 overflow-hidden">
+              <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <span id="progress-text" class="text-slate-200">0%</span>
+          </div>
+
+          <button id="sound-toggle-btn" type="button" onclick="toggleSound()" class="rpg-btn px-2 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer" title="効果音(SE) オン/オフ">
+            <span id="sound-icon">🔊</span>
+          </button>
+
+          <div class="relative">
+            <button id="menu-toggle-btn" type="button" class="rpg-btn px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-rpg-gold font-rpg text-xs flex items-center gap-1 cursor-pointer">
+              <span>⚙️ <span class="hidden sm:inline">コマンド</span></span>
+            </button>
+
+            <div id="data-menu" class="hidden absolute right-0 mt-2 w-72 rpg-window p-1.5 z-50 text-xs">
+              <div class="px-3 py-1 font-rpg text-[11px] text-emerald-400 border-b border-slate-700 mb-1">▼ 1日の振り返り・AI連携</div>
+              <button type="button" onclick="copyDailyLogForAI()" class="w-full text-left px-3 py-2.5 rounded bg-emerald-950/70 hover:bg-emerald-900 text-emerald-200 font-bold flex items-center gap-2 cursor-pointer border border-emerald-500/40 mb-1">
+                <span>📋</span> 今日の冒険ログをAI要約用にコピー
+              </button>
+
+              <div class="px-3 py-1 font-rpg text-[11px] text-rpg-gold border-b border-slate-700 mb-1">▼ カスタマイズ</div>
+              <button type="button" onclick="openIslandModal()" class="w-full text-left px-3 py-2.5 rounded hover:bg-slate-800 text-slate-100 flex items-center gap-2 cursor-pointer">
+                <span>🏝️</span> 島（カテゴリ）の追加・並替
+              </button>
+              <button type="button" onclick="openFlagModal()" class="w-full text-left px-3 py-2.5 rounded hover:bg-slate-800 text-slate-100 flex items-center gap-2 cursor-pointer">
+                <span>🚩</span> メモフラグの追加・並替
+              </button>
+              <div class="my-1 border-t border-slate-700"></div>
+              <div class="px-3 py-1 font-rpg text-[11px] text-sky-400 border-b border-slate-700 mb-1">▼ ぼうけんのしょ（端末・移行用）</div>
+              <button type="button" onclick="exportCSVDownload()" class="w-full text-left px-3 py-2.5 rounded hover:bg-slate-800 text-slate-100 flex items-center gap-2 cursor-pointer">
+                <span>📊</span> チェックリストをCSVダウンロード
+              </button>
+              <button type="button" onclick="exportJSONBackup()" class="w-full text-left px-3 py-2.5 rounded hover:bg-slate-800 text-slate-100 flex items-center gap-2 cursor-pointer">
+                <span>💾</span> JSONバックアップを書き出し
+              </button>
+              <button type="button" onclick="triggerImportJSON()" class="w-full text-left px-3 py-2.5 rounded hover:bg-slate-800 text-slate-100 flex items-center gap-2 cursor-pointer">
+                <span>📥</span> JSONバックアップから復元
+              </button>
+              <div class="my-1 border-t border-slate-700"></div>
+              <button type="button" onclick="requestClearAll()" class="w-full text-left px-3 py-2.5 rounded hover:bg-rose-950 text-rose-400 flex items-center gap-2 cursor-pointer">
+                <span>💀</span> データを初期化する
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PC用タブ -->
+      <nav class="hidden sm:grid grid-cols-4 gap-2" aria-label="エリア選択（PC）">
+        <button type="button" onclick="switchPage('map')" data-page="map" class="nav-tab font-rpg py-2 px-2 rounded border-2 text-sm flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+          <span class="tab-cursor text-rpg-gold">▶</span>
+          <span>📋 チェックリスト</span>
+          <span id="badge-map" class="text-[10px] px-1.5 py-0.2 bg-slate-900/80 rounded text-amber-300">0</span>
+        </button>
+
+        <button type="button" onclick="switchPage('todo')" data-page="todo" class="nav-tab font-rpg py-2 px-2 rounded border-2 text-sm flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+          <span class="tab-cursor text-rpg-gold hidden">▶</span>
+          <span>⚔️ クエスト</span>
+          <span id="badge-todo" class="text-[10px] px-1.5 py-0.2 bg-slate-900/80 rounded text-sky-300">0</span>
+        </button>
+
+        <button type="button" onclick="switchPage('memo')" data-page="memo" class="nav-tab font-rpg py-2 px-2 rounded border-2 text-sm flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+          <span class="tab-cursor text-rpg-gold hidden">▶</span>
+          <span>📜 メモ帳</span>
+          <span id="badge-memo" class="text-[10px] px-1.5 py-0.2 bg-slate-900/80 rounded text-emerald-300">1</span>
+        </button>
+
+        <button type="button" onclick="switchPage('sticky')" data-page="sticky" class="nav-tab font-rpg py-2 px-2 rounded border-2 text-sm flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+          <span class="tab-cursor text-rpg-gold hidden">▶</span>
+          <span>📌 ふせん</span>
+          <span id="badge-sticky" class="text-[10px] px-1.5 py-0.2 bg-slate-900/80 rounded text-pink-300">0</span>
+        </button>
+      </nav>
+
+    </div>
+  </header>
+
+  <!-- スマホ用下部タブ -->
+  <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-rpg-bg/95 backdrop-blur-md border-t-2 border-slate-700 px-2 pt-1.5 pb-safe" aria-label="エリア選択（スマホ）">
+    <div class="grid grid-cols-4 gap-1.5">
+      <button type="button" onclick="switchPage('map')" data-page="map" class="nav-tab-mobile font-rpg py-1.5 px-1 rounded border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+        <span class="text-base leading-none">📋</span>
+        <span class="text-[10px]">チェック</span>
+      </button>
+      <button type="button" onclick="switchPage('todo')" data-page="todo" class="nav-tab-mobile font-rpg py-1.5 px-1 rounded border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+        <span class="text-base leading-none">⚔️</span>
+        <span class="text-[10px]">クエスト</span>
+      </button>
+      <button type="button" onclick="switchPage('memo')" data-page="memo" class="nav-tab-mobile font-rpg py-1.5 px-1 rounded border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+        <span class="text-base leading-none">📜</span>
+        <span class="text-[10px]">メモ帳</span>
+      </button>
+      <button type="button" onclick="switchPage('sticky')" data-page="sticky" class="nav-tab-mobile font-rpg py-1.5 px-1 rounded border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+        <span class="text-base leading-none">📌</span>
+        <span class="text-[10px]">ふせん</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-3.5 sm:py-5">
+
+    <!-- PAGE 1: 📋 チェックリスト -->
+    <section id="page-map" class="page-section">
+      <div id="sample-banner" class="hidden mb-3.5 rpg-window p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-emerald-400">
+        <div class="flex items-center gap-2 text-xs text-slate-200">
+          <span class="text-base">🧚</span>
+          <span>
+            <strong class="text-rpg-gold font-rpg">ガイド妖精：</strong>
+            「サンプルが表示中！『✅』で討伐したり、メモを書き込んでみよう！」
+          </span>
+        </div>
+        <button type="button" onclick="clearSampleData()" class="rpg-btn shrink-0 self-end sm:self-auto px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white font-rpg text-xs cursor-pointer">
+          サンプルを消して開始
+        </button>
+      </div>
+
+      <form id="quick-form" class="rpg-window p-3 mb-3.5">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2.5 border-b border-slate-700" id="quick-island-bar"></div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="flex-1 min-w-0">
+            <input id="input-word" type="text" required autocomplete="off" placeholder="気になること・買うもの・やりたいこと" class="rpg-input w-full px-3 py-2.5 sm:py-2 text-sm font-medium placeholder:text-slate-500" />
+          </div>
+          <div class="flex-1 min-w-0">
+            <input id="input-context" type="text" autocomplete="off" placeholder="メモ（任意：お店・期限・リンクなど）" class="rpg-input w-full px-3 py-2.5 sm:py-2 text-sm placeholder:text-slate-500" />
+          </div>
+          <button type="submit" class="rpg-btn shrink-0 bg-rpg-gold hover:bg-amber-400 text-slate-950 font-rpg font-bold text-sm px-4 py-2.5 sm:py-2 flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>＋ 記録する</span>
+          </button>
+        </div>
+      </form>
+
+      <div class="flex flex-col gap-2 mb-3.5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div class="flex items-center gap-1 bg-slate-900 p-1 rounded border-2 border-slate-700 overflow-x-auto no-scrollbar">
+            <button type="button" data-status="all" class="status-tab font-rpg px-2.5 py-1.5 sm:py-1 rounded text-xs cursor-pointer whitespace-nowrap">すべて <span class="count-badge ml-0.5 text-rpg-gold">0</span></button>
+            <button type="button" data-status="unknown" class="status-tab font-rpg px-2.5 py-1.5 sm:py-1 rounded text-xs cursor-pointer whitespace-nowrap">👾 未完了 <span class="count-badge ml-0.5 text-rose-400">0</span></button>
+            <button type="button" data-status="investigating" class="status-tab font-rpg px-2.5 py-1.5 sm:py-1 rounded text-xs cursor-pointer whitespace-nowrap">🔍 進行中 <span class="count-badge ml-0.5 text-sky-400">0</span></button>
+            <button type="button" data-status="cleared" class="status-tab font-rpg px-2.5 py-1.5 sm:py-1 rounded text-xs cursor-pointer whitespace-nowrap">✅ 討伐済 <span class="count-badge ml-0.5 text-emerald-400">0</span></button>
+          </div>
+
+          <div class="relative w-full md:w-64">
+            <input id="search-input" type="text" placeholder="🔍 検索（ / キー）" class="rpg-input w-full pl-3 pr-8 py-2 sm:py-1.5 text-xs sm:text-sm placeholder:text-slate-500" />
+            <button id="clear-search-btn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer">✕</button>
+          </div>
+        </div>
+
+        <div id="island-filter-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <div id="cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+      <div id="empty-state" class="hidden py-10 px-4 text-center rpg-window">
+        <div class="text-3xl mb-2">📋</div>
+        <h3 class="font-rpg text-base text-rpg-gold mb-1">まだここには何もないようだ！</h3>
+        <p class="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">思いついたことや買うものがあったら、上のバーからサッと放り込もう。</p>
+      </div>
+    </section>
+
+    <!-- PAGE 2: ⚔️ クエスト（TODO） -->
+    <section id="page-todo" class="page-section hidden">
+      <form id="todo-form" class="rpg-window p-3.5 mb-3.5">
+        <div class="font-rpg text-xs text-rpg-gold mb-2 flex items-center justify-between">
+          <span>▼ 新しいクエストを受注する</span>
+          <span class="text-[11px] text-slate-400">達成でEXP獲得！</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <select id="todo-rank" class="rpg-input px-2.5 py-2.5 sm:py-2 font-rpg text-xs sm:w-32 shrink-0 cursor-pointer">
+            <option value="S">🔥 ランクS (最優先)</option>
+            <option value="A" selected>⚔️ ランクA (通常)</option>
+            <option value="B">🛡️ ランクB (いつか)</option>
+          </select>
+
+          <input id="todo-title" type="text" required autocomplete="off" placeholder="やるべきクエスト（例：美容院を予約する）" class="rpg-input flex-1 px-3 py-2.5 sm:py-2 text-sm placeholder:text-slate-500" />
+          <input id="todo-due" type="text" autocomplete="off" placeholder="期限メモ（例：今週末まで）" class="rpg-input sm:w-40 px-3 py-2.5 sm:py-2 text-xs placeholder:text-slate-500" />
+
+          <button type="submit" class="rpg-btn shrink-0 bg-sky-500 hover:bg-sky-400 text-slate-950 font-rpg font-bold text-sm px-4 py-2.5 sm:py-2 cursor-pointer">＋ 受注</button>
+        </div>
+      </form>
+
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-1 bg-slate-900 p-1 rounded border-2 border-slate-700 overflow-x-auto no-scrollbar">
+          <button type="button" onclick="setTodoFilter('active')" data-todofilter="active" class="todo-filter-btn font-rpg px-2.5 py-1.5 sm:py-1 rounded text-xs cursor-pointer whitespace-nowrap">⚔️ 進行中 (<span id="todo-active-count">0</span>)</button>
+          <button type="button" onclick="setTodoFilter('done')" data-todofilter="done" class="todo-filter-btn font-rpg px-2.5 py-1.5 sm:py-1 rounded text-xs cursor-pointer whitespace-nowrap">🏆 達成済 (<span id="todo-done-count">0</span>)</button>
+          <button type="button" onclick="setTodoFilter('all')" data-todofilter="all" class="todo-filter-btn font-rpg px-2.5 py-1.5 sm:py-1 rounded text-xs cursor-pointer whitespace-nowrap">すべて</button>
+        </div>
+        <button type="button" onclick="clearCompletedTodos()" class="font-rpg text-xs text-slate-400 hover:text-rose-400 px-2 py-1 cursor-pointer shrink-0">🗑️ 整理</button>
+      </div>
+
+      <div id="todo-list-container" class="flex flex-col gap-2.5"></div>
+    </section>
+
+    <!-- PAGE 3: 📜 メモ帳 -->
+    <section id="page-memo" class="page-section hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+
+        <div class="lg:col-span-4 rpg-window p-3 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-700">
+            <h2 class="font-rpg text-sm text-rpg-gold">📚 記録の書一覧</h2>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="openFlagModal()" class="px-2 py-1 rounded border border-dashed border-sky-400 bg-sky-950/60 hover:bg-sky-900 text-sky-300 font-rpg text-[11px] cursor-pointer">🚩 管理</button>
+              <button type="button" onclick="addMemoPage()" class="rpg-btn px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 text-white font-rpg text-xs cursor-pointer">＋ 新規</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <input id="memo-search-input" type="text" placeholder="🔍 タイトル・本文を検索" oninput="renderMemoPage()" class="rpg-input w-full px-2.5 py-2 sm:py-1.5 text-xs placeholder:text-slate-500" />
+            <div class="grid grid-cols-2 gap-1.5">
+              <select id="memo-filter-date" onchange="renderMemoPage()" class="rpg-input px-2 py-2 sm:py-1.5 font-rpg text-[11px] cursor-pointer"><option value="all">📅 全日付</option></select>
+              <select id="memo-filter-flag" onchange="renderMemoPage()" class="rpg-input px-2 py-2 sm:py-1.5 font-rpg text-[11px] cursor-pointer"><option value="all">🚩 全フラグ</option></select>
+            </div>
+          </div>
+
+          <div id="memo-list-container" class="flex flex-col gap-1.5 max-h-56 lg:max-h-[430px] overflow-y-auto pr-0.5"></div>
+        </div>
+
+        <div class="lg:col-span-8 rpg-window p-3.5 sm:p-4 flex flex-col gap-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-700">
+            <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+              <input id="memo-page-date" type="date" onchange="updateCurrentMemoDate(this.value)" class="rpg-input px-2.5 py-1.5 font-rpg text-xs shrink-0" title="メモの日付" />
+              <select id="memo-page-flag" onchange="updateCurrentMemoFlag(this.value)" class="rpg-input px-2.5 py-1.5 font-rpg text-xs shrink-0 cursor-pointer" title="メモのフラグ"></select>
+              <span class="text-[11px] font-rpg text-slate-400">文字数: <strong id="memo-char-count" class="text-slate-200">0</strong></span>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="copyMemoToClipboard()" class="px-2.5 py-1.5 sm:py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-600 font-rpg text-xs cursor-pointer">📋 コピー</button>
+              <button type="button" onclick="deleteCurrentMemoPage()" class="px-2.5 py-1.5 sm:py-1 rounded border border-slate-600 hover:border-rose-500 text-slate-400 hover:text-rose-400 font-rpg text-xs cursor-pointer">削除</button>
+            </div>
+          </div>
+
+          <input id="memo-page-title" type="text" placeholder="タイトル（例：気になったカフェ、旅行の計画）" oninput="updateCurrentMemoTitle(this.value)" class="rpg-input px-3 py-2 font-rpg text-sm text-rpg-gold w-full" />
+          <textarea id="memo-textarea" rows="12" oninput="updateCurrentMemoContent(this.value)" placeholder="ここは自分の『my冒険の書』です。&#10;日付とフラグを付けておけば、あとから日付別・フラグ別にすぐ探せます。&#10;（入力すると自動でこの端末のブラウザに保存されます）" class="rpg-input w-full p-3.5 text-sm leading-relaxed font-sans resize-y min-h-[260px] sm:min-h-[340px]"></textarea>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- PAGE 4: 📌 ふせん -->
+    <section id="page-sticky" class="page-section hidden">
+      <form id="sticky-form" class="rpg-window p-3.5 mb-3.5">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="flex items-center gap-2 shrink-0" role="radiogroup" aria-label="ふせんの色">
+            <button type="button" onclick="selectStickyColor('yellow')" data-color="yellow" class="sticky-color-btn w-8 h-8 sm:w-7 sm:h-7 rounded bg-amber-200 border-2 border-white ring-2 ring-rpg-gold cursor-pointer" title="イエロー"></button>
+            <button type="button" onclick="selectStickyColor('pink')" data-color="pink" class="sticky-color-btn w-8 h-8 sm:w-7 sm:h-7 rounded bg-rose-200 border-2 border-slate-700 cursor-pointer" title="ピンク（重要）"></button>
+            <button type="button" onclick="selectStickyColor('blue')" data-color="blue" class="sticky-color-btn w-8 h-8 sm:w-7 sm:h-7 rounded bg-sky-200 border-2 border-slate-700 cursor-pointer" title="ブルー（メモ）"></button>
+            <button type="button" onclick="selectStickyColor('green')" data-color="green" class="sticky-color-btn w-8 h-8 sm:w-7 sm:h-7 rounded bg-emerald-200 border-2 border-slate-700 cursor-pointer" title="グリーン（アイデア）"></button>
+          </div>
+
+          <input id="sticky-input" type="text" required autocomplete="off" placeholder="掲示板に貼るひとことメモ（例：帰りに牛乳を買う！）" class="rpg-input flex-1 px-3 py-2.5 sm:py-2 text-sm placeholder:text-slate-500" />
+          <button type="submit" class="rpg-btn shrink-0 bg-rpg-gold hover:bg-amber-400 text-slate-950 font-rpg font-bold text-sm px-4 py-2.5 sm:py-2 cursor-pointer">📌 貼り付ける</button>
+        </div>
+      </form>
+
+      <div id="sticky-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+
+      <div id="sticky-empty" class="hidden py-10 px-4 text-center rpg-window">
+        <div class="text-3xl mb-2">📌</div>
+        <h3 class="font-rpg text-base text-rpg-gold mb-1">掲示板にはまだ何も貼られていない！</h3>
+        <p class="text-xs text-slate-400">忘れたくないURLやちょっとした伝言をふせんにして貼っておこう。</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 島管理モーダル -->
+  <div id="island-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="rpg-window max-w-md w-full p-4 sm:p-5 animate-pop">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-700">
+        <h3 class="font-rpg text-base text-rpg-gold flex items-center gap-1.5"><span>🏝️</span> 島（カテゴリ）の追加・並替</h3>
+        <button type="button" onclick="closeIslandModal()" class="px-2 py-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <form id="add-island-form" class="bg-slate-900/90 rounded p-3 border border-slate-700 mb-3.5">
+        <div class="flex gap-2 mb-2.5">
+          <div class="w-16 shrink-0">
+            <label class="block font-rpg text-[10px] text-slate-400 mb-1">アイコン</label>
+            <input id="new-island-emoji" type="text" maxlength="4" value="🎁" required class="rpg-input w-full text-center py-1.5 text-base" />
+          </div>
+          <div class="flex-1 min-w-0">
+            <label class="block font-rpg text-[10px] text-slate-400 mb-1">島の名前</label>
+            <input id="new-island-name" type="text" maxlength="16" placeholder="例：ほしいもの、趣味・推し" required class="rpg-input w-full px-3 py-1.5 text-sm" />
+          </div>
+        </div>
+        <button type="submit" class="rpg-btn w-full bg-emerald-600 hover:bg-emerald-500 text-white font-rpg text-xs py-2 cursor-pointer">＋ この島を追加する</button>
+      </form>
+      <div>
+        <div class="font-rpg text-[11px] text-slate-400 mb-2">表示順の入れ替え（↑↓）・削除</div>
+        <div id="modal-islands-list" class="max-h-52 overflow-y-auto flex flex-col gap-1.5 pr-0.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- メモフラグ管理モーダル -->
+  <div id="flag-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="rpg-window max-w-md w-full p-4 sm:p-5 animate-pop">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-700">
+        <h3 class="font-rpg text-base text-rpg-gold flex items-center gap-1.5"><span>🚩</span> メモフラグの追加・並替</h3>
+        <button type="button" onclick="closeFlagModal()" class="px-2 py-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <form id="add-flag-form" class="bg-slate-900/90 rounded p-3 border border-slate-700 mb-3.5">
+        <div class="flex gap-2 mb-2.5">
+          <div class="w-16 shrink-0">
+            <label class="block font-rpg text-[10px] text-slate-400 mb-1">アイコン</label>
+            <input id="new-flag-emoji" type="text" maxlength="4" value="🎬" required class="rpg-input w-full text-center py-1.5 text-base" />
+          </div>
+          <div class="flex-1 min-w-0">
+            <label class="block font-rpg text-[10px] text-slate-400 mb-1">フラグ名</label>
+            <input id="new-flag-name" type="text" maxlength="16" placeholder="例：映画・本、健康・運動" required class="rpg-input w-full px-3 py-1.5 text-sm" />
+          </div>
+        </div>
+        <button type="submit" class="rpg-btn w-full bg-sky-600 hover:bg-sky-500 text-white font-rpg text-xs py-2 cursor-pointer">＋ このフラグを追加する</button>
+      </form>
+      <div>
+        <div class="font-rpg text-[11px] text-slate-400 mb-2">表示順の入れ替え（↑↓）・削除</div>
+        <div id="modal-flags-list" class="max-h-52 overflow-y-auto flex flex-col gap-1.5 pr-0.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 確認ダイアログモーダル -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="rpg-window max-w-sm w-full p-5 animate-pop">
+      <h3 id="confirm-title" class="font-rpg text-base text-rpg-gold mb-2">確認</h3>
+      <p id="confirm-message" class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-5"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="closeConfirmModal()" class="rpg-btn px-4 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 font-rpg text-xs cursor-pointer">やめる</button>
+        <button id="confirm-ok-btn" type="button" class="rpg-btn px-4 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-rpg text-xs cursor-pointer">はい</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'my_bouken_data_v1';
+
+    // =========================================================================
+    // RPG風ピコピコSE（Web Audio API）
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.08, type = 'square', gainVal = 0.05, delay = 0) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+      gain.gain.setValueAtTime(gainVal, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + duration + 0.01);
+    }
+
+    function playSE(kind) {
+      if (!soundEnabled) return;
+      if (kind === 'click') {
+        playTone(660, 0.04, 'square', 0.025);
+      } else if (kind === 'add') {
+        playTone(523, 0.06, 'square', 0.04, 0);
+        playTone(659, 0.08, 'square', 0.04, 0.06);
+      } else if (kind === 'clear') {
+        playTone(523, 0.07, 'square', 0.045, 0);
+        playTone(659, 0.07, 'square', 0.045, 0.07);
+        playTone(784, 0.07, 'square', 0.045, 0.14);
+        playTone(1046, 0.16, 'square', 0.05, 0.21);
+      } else if (kind === 'levelup') {
+        const notes = [523, 523, 523, 523, 415, 466, 523, 466, 523];
+        const durs  = [0.07, 0.07, 0.07, 0.16, 0.14, 0.14, 0.1, 0.08, 0.28];
+        let t = 0;
+        notes.forEach((n, i) => { playTone(n, durs[i], 'square', 0.05, t); t += durs[i] + 0.025; });
+      } else if (kind === 'delete') {
+        playTone(300, 0.06, 'sawtooth', 0.03, 0);
+        playTone(220, 0.09, 'sawtooth', 0.03, 0.05);
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) playSE('click');
+      saveAllToLocal();
+    }
+
+    // =========================================================================
+    // 初期データ定義（日常系）
+    // =========================================================================
+    const DEFAULT_ISLANDS = [
+      { id: 'shopping', emoji: '🛒', label: '買い物', isDefault: true },
+      { id: 'home',     emoji: '🏠', label: '家事・暮らし', isDefault: true },
+      { id: 'money',    emoji: '💰', label: 'お金・手続き', isDefault: true },
+      { id: 'outing',   emoji: '✈️', label: 'おでかけ・遊び', isDefault: true }
+    ];
+
+    const DEFAULT_MEMO_FLAGS = [
+      { id: 'important', emoji: '🔥', label: '重要', badgeClass: 'bg-rose-950 text-rose-300 border-rose-500/50', isDefault: true },
+      { id: 'idea',      emoji: '💡', label: 'アイデア', badgeClass: 'bg-amber-950 text-amber-300 border-amber-500/50', isDefault: true },
+      { id: 'schedule',  emoji: '📅', label: '予定・記録', badgeClass: 'bg-sky-950 text-sky-300 border-sky-500/50', isDefault: true },
+      { id: 'food',      emoji: '🍽️', label: 'お店・レシピ', badgeClass: 'bg-purple-950 text-purple-300 border-purple-500/50', isDefault: true },
+      { id: 'diary',     emoji: '📝', label: '日記・雑記', badgeClass: 'bg-slate-800 text-slate-300 border-slate-500/50', isDefault: true }
+    ];
+
+    const STATUSES = {
+      unknown: { label: '👾 未完了', cardBorder: 'border-rose-500/50 hover:border-rose-400', badgeBg: 'bg-rose-950 text-rose-300 border-rose-500/40' },
+      investigating: { label: '🔍 進行中', cardBorder: 'border-sky-500/50 hover:border-sky-400', badgeBg: 'bg-sky-950 text-sky-300 border-sky-500/40' },
+      cleared: { label: '✅ 討伐済', cardBorder: 'border-emerald-500/50 hover:border-emerald-400', badgeBg: 'bg-emerald-950 text-emerald-300 border-emerald-500/40' }
+    };
+
+    const INITIAL_SAMPLES = [
+      { id: 'sample-1', word: '洗剤・ティッシュの買い足し', island: 'shopping', context: 'ドラッグストアで安売りしてたらまとめ買い', translation: '', status: 'unknown', isSample: true, createdAt: new Date(Date.now() - 3600 * 1000 * 2).toISOString(), clearedAt: null },
+      { id: 'sample-2', word: '行ってみたい近所のカフェ', island: 'outing', context: 'SNSで見かけたプリンがおいしそうなお店', translation: '営業時間は11:00〜18:00、火曜定休', status: 'investigating', isSample: true, createdAt: new Date(Date.now() - 3600 * 1000 * 5).toISOString(), clearedAt: null }
+    ];
+
+    const INITIAL_TODOS = [
+      { id: 'todo-sample-1', title: '今日やりたいことを1つ達成してEXPを稼ぐ', rank: 'S', due: '今日中', done: false, createdAt: new Date().toISOString() }
+    ];
+
+    function getTodayDateString() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    const INITIAL_MEMOS = [
+      { id: 'memo-1', title: '📝 はじめてのメモ', content: '', date: getTodayDateString(), flag: 'diary', updatedAt: new Date().toISOString() }
+    ];
+
+    const INITIAL_STICKIES = [
+      { id: 'sticky-1', text: '📌 ここは掲示板！忘れたくないメモやURLをペタッと貼っておこう。', color: 'yellow', pinned: true, createdAt: new Date().toISOString() }
+    ];
+
+    // App State
+    let currentPage = 'map';
+    let islands = [...DEFAULT_ISLANDS];
+    let memoFlags = [...DEFAULT_MEMO_FLAGS];
+    let items = [];
+    let todos = [];
+    let memoPages = [...INITIAL_MEMOS];
+    let activeMemoId = 'memo-1';
+    let stickies = [];
+
+    let selectedCaptureIsland = DEFAULT_ISLANDS[0].id;
+    let filterStatus = 'all';
+    let filterIsland = 'all';
+    let searchQuery = '';
+    let inlineEditingField = null;
+    let todoFilter = 'active';
+    let selectedStickyColor = 'yellow';
+    let confirmCallback = null;
+    let lastKnownLevel = 1;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      syncMemoFlagSelects();
+      setupEventListeners();
+      initFromLocal();
+      switchPage('map');
+      renderAll();
+    });
+
+    function getMemoFlagInfo(flagId) {
+      return memoFlags.find(x => x.id === flagId) || memoFlags[0] || DEFAULT_MEMO_FLAGS[DEFAULT_MEMO_FLAGS.length - 1];
+    }
+
+    function normalizeMemo(m) {
+      if (!m) return null;
+      const fallbackDate = m.updatedAt ? String(m.updatedAt).slice(0, 10) : getTodayDateString();
+      const validFlag = memoFlags.some(f => f.id === m.flag) ? m.flag : (memoFlags[0]?.id || 'diary');
+      return {
+        id: m.id || ('memo-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 5)),
+        title: m.title || '',
+        content: m.content || '',
+        date: m.date || (/^\d{4}-\d{2}-\d{2}$/.test(fallbackDate) ? fallbackDate : getTodayDateString()),
+        flag: validFlag,
+        updatedAt: m.updatedAt || new Date().toISOString()
+      };
+    }
+
+    function syncMemoFlagSelects() {
+      const editSelect = document.getElementById('memo-page-flag');
+      if (editSelect) {
+        const prev = editSelect.value;
+        editSelect.innerHTML = memoFlags.map(f => `<option value="${f.id}">${escapeHtml(f.emoji)} ${escapeHtml(f.label)}</option>`).join('');
+        if (memoFlags.some(f => f.id === prev)) editSelect.value = prev;
+      }
+      const filterSelect = document.getElementById('memo-filter-flag');
+      if (filterSelect) {
+        const prev = filterSelect.value;
+        filterSelect.innerHTML = '<option value="all">🚩 全フラグ</option>' +
+          memoFlags.map(f => `<option value="${f.id}">${escapeHtml(f.emoji)} ${escapeHtml(f.label)}</option>`).join('');
+        filterSelect.value = (prev === 'all' || memoFlags.some(f => f.id === prev)) ? prev : 'all';
+      }
+    }
+
+    // =========================================================================
+    // localStorage 保存・読み込み
+    // =========================================================================
+    function setSyncStatus(state, text) {
+      const badge = document.getElementById('sync-status-badge');
+      if (!badge) return;
+      if (state === 'saved') {
+        badge.className = 'font-rpg text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500 text-emerald-300';
+        badge.textContent = text || '💾 端末保存済';
+      } else if (state === 'error') {
+        badge.className = 'font-rpg text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded bg-rose-950 border border-rose-500 text-rose-300';
+        badge.textContent = text || '⚠️ 保存失敗';
+      }
+    }
+
+    function initFromLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const d = JSON.parse(raw);
+          applyLoadedData(d);
+          setSyncStatus('saved', '💾 端末保存済');
+          return;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      // 初回起動
+      islands = [...DEFAULT_ISLANDS];
+      memoFlags = [...DEFAULT_MEMO_FLAGS];
+      selectedCaptureIsland = islands[0].id;
+      syncMemoFlagSelects();
+      items = [...INITIAL_SAMPLES];
+      todos = [...INITIAL_TODOS];
+      memoPages = [normalizeMemo(INITIAL_MEMOS[0])];
+      activeMemoId = memoPages[0].id;
+      stickies = [...INITIAL_STICKIES];
+      lastKnownLevel = 1;
+      saveAllToLocal();
+    }
+
+    function applyLoadedData(d) {
+      if (Array.isArray(d.islands) && d.islands.length > 0) islands = d.islands;
+      if (islands.length > 0 && !islands.some(i => i.id === selectedCaptureIsland)) selectedCaptureIsland = islands[0].id;
+
+      if (Array.isArray(d.memoFlags) && d.memoFlags.length > 0) memoFlags = d.memoFlags;
+      syncMemoFlagSelects();
+
+      items = (Array.isArray(d.items) ? d.items : []).map(normalizeItem).filter(Boolean);
+      todos = Array.isArray(d.todos) ? d.todos : [];
+      memoPages = (Array.isArray(d.memoPages) && d.memoPages.length > 0)
+        ? d.memoPages.map(normalizeMemo).filter(Boolean)
+        : [normalizeMemo(INITIAL_MEMOS[0])];
+      activeMemoId = memoPages[0].id;
+      stickies = Array.isArray(d.stickies) ? d.stickies : [];
+
+      if (typeof d.soundEnabled === 'boolean') {
+        soundEnabled = d.soundEnabled;
+        document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+      }
+      lastKnownLevel = calculateLevel().level;
+    }
+
+    function buildPayload() {
+      return {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        soundEnabled,
+        islands,
+        memoFlags,
+        items,
+        todos,
+        memoPages,
+        stickies
+      };
+    }
+
+    function saveAllToLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildPayload()));
+        setSyncStatus('saved', '💾 端末保存済');
+      } catch (e) {
+        console.error(e);
+        setSyncStatus('error', '⚠️ 容量エラー');
+        showToast('ブラウザの保存容量が不足しています', 'error');
+      }
+    }
+
+    // =========================================================================
+    // JSON バックアップ書き出し / 復元 & CSVダウンロード
+    // =========================================================================
+    function downloadTextFile(content, fileName, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportJSONBackup() {
+      const fileName = `my-bouken-backup-${formatDateTimeFile()}.json`;
+      const jsonStr = JSON.stringify(buildPayload(), null, 2);
+      downloadTextFile(jsonStr, fileName, 'application/json;charset=utf-8');
+      playSE('add');
+      showToast(`💾 「${escapeHtml(fileName)}」を保存しました`);
+    }
+
+    function triggerImportJSON() {
+      const input = document.getElementById('import-json-input');
+      input.value = '';
+      input.click();
+    }
+
+    function handleImportJSONFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON');
+          applyLoadedData(parsed);
+          saveAllToLocal();
+          renderAll();
+          playSE('clear');
+          showToast('📥 バックアップから復元しました！');
+        } catch (err) {
+          console.error(err);
+          showToast('JSONファイルの読み込みに失敗しました', 'error');
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function exportCSVDownload() {
+      const headers = ['ステータス', 'カテゴリ', 'タイトル', 'サブメモ', '詳細メモ', '登録日時'];
+      const statusLabels = { unknown: '未完了', investigating: '進行中', cleared: '討伐済' };
+      const rows = items.map(item => [
+        statusLabels[item.status] || item.status,
+        getIslandInfo(item.island).label,
+        item.word,
+        item.context,
+        item.translation,
+        item.createdAt
+      ].map(val => `"${String(val || '').replace(/"/g, '""')}"`).join(','));
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const fileName = `my-bouken-${formatDateFile()}.csv`;
+      downloadTextFile(csvContent, fileName, 'text/csv;charset=utf-8');
+      playSE('add');
+      showToast(`📊 「${escapeHtml(fileName)}」を保存しました`);
+    }
+
+    // =========================================================================
+    // AI要約用クリップボードコピー
+    // =========================================================================
+    function copyDailyLogForAI() {
+      const todayStr = new Date().toDateString();
+      const dateLabel = new Date().toLocaleDateString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
+
+      const realItems = items.filter(i => !i.isSample);
+      const clearedToday = realItems.filter(i => i.status === 'cleared' && i.clearedAt && new Date(i.clearedAt).toDateString() === todayStr);
+      const unresolved = realItems.filter(i => i.status !== 'cleared');
+      const doneTodos = todos.filter(t => t.done);
+      const activeTodos = todos.filter(t => !t.done);
+      const nonEmptyMemos = memoPages.filter(m => (m.content || '').trim().length > 0);
+      const activeStickies = stickies.filter(s => (s.text || '').trim().length > 0);
+
+      const lines = [
+        '以下の本日のログ（my冒険の書）をもとに、1日の振り返りと明日やると良さそうなことを簡潔にまとめてください。',
+        '',
+        `# 📅 活動ログ (${dateLabel})`,
+        '',
+        `## ✅ 本日クリアしたこと (${clearedToday.length}件)`
+      ];
+      if (clearedToday.length === 0) lines.push('- なし');
+      else clearedToday.forEach(i => lines.push(`- [${getIslandInfo(i.island).label}] ${i.word}${i.translation ? ` → メモ: ${i.translation.replace(/\n/g, ' ')}` : ''}`));
+
+      lines.push('', `## 👾 未完了・進行中 (${unresolved.length}件)`);
+      if (unresolved.length === 0) lines.push('- なし');
+      else unresolved.forEach(i => lines.push(`- [${i.status === 'investigating' ? '進行中' : '未完了'}/${getIslandInfo(i.island).label}] ${i.word}${i.context ? `（${i.context}）` : ''}`));
+
+      lines.push('', `## 🏆 達成クエスト (${doneTodos.length}件)`);
+      if (doneTodos.length === 0) lines.push('- なし');
+      else doneTodos.forEach(t => lines.push(`- [ランク${t.rank}] ${t.title}`));
+
+      lines.push('', `## ⚔️ 残っているクエスト (${activeTodos.length}件)`);
+      if (activeTodos.length === 0) lines.push('- なし');
+      else activeTodos.forEach(t => lines.push(`- [ランク${t.rank}] ${t.title}${t.due ? `（期限: ${t.due}）` : ''}`));
+
+      if (nonEmptyMemos.length > 0) {
+        lines.push('', '## 📜 メモ帳');
+        nonEmptyMemos.forEach(m => {
+          const fl = getMemoFlagInfo(m.flag);
+          lines.push(`### [${m.date} / ${fl.emoji} ${fl.label}] ${m.title || '無題'}`, m.content.trim(), '');
+        });
+      }
+
+      if (activeStickies.length > 0) {
+        lines.push('## 📌 ふせん');
+        activeStickies.forEach(s => lines.push(`- ${s.text.replace(/\n/g, ' ')}`));
+      }
+
+      navigator.clipboard.writeText(lines.join('\n'))
+        .then(() => { playSE('add'); showToast('📋 AI要約用のログをコピーしました！'); })
+        .catch(() => showToast('コピーに失敗しました', 'error'));
+    }
+
+    // =========================================================================
+    // ナビゲーション＆レベル計算
+    // =========================================================================
+    function switchPage(pageName) {
+      if (currentPage !== pageName) playSE('click');
+      currentPage = pageName;
+      document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`page-${pageName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isCurrent = btn.dataset.page === pageName;
+        const cursor = btn.querySelector('.tab-cursor');
+        if (isCurrent) {
+          btn.className = 'nav-tab font-rpg py-2 px-2 rounded border-2 border-rpg-gold bg-slate-800 text-rpg-gold text-sm flex items-center justify-center gap-1.5 cursor-pointer shadow-inner';
+          if (cursor) cursor.classList.remove('hidden');
+        } else {
+          btn.className = 'nav-tab font-rpg py-2 px-2 rounded border-2 border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-300 text-sm flex items-center justify-center gap-1.5 cursor-pointer';
+          if (cursor) cursor.classList.add('hidden');
+        }
+      });
+
+      document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
+        const isCurrent = btn.dataset.page === pageName;
+        if (isCurrent) {
+          btn.className = 'nav-tab-mobile font-rpg py-1.5 px-1 rounded border-2 border-rpg-gold bg-slate-800 text-rpg-gold flex flex-col items-center justify-center gap-0.5 cursor-pointer';
+        } else {
+          btn.className = 'nav-tab-mobile font-rpg py-1.5 px-1 rounded border-2 border-slate-700 bg-slate-900 text-slate-400 flex flex-col items-center justify-center gap-0.5 cursor-pointer';
+        }
+      });
+
+      if (pageName === 'memo') renderMemoPage();
+    }
+
+    function calculateLevel() {
+      const clearedMapCount = items.filter(i => i.status === 'cleared').length;
+      const doneTodoCount = todos.filter(t => t.done).length;
+      const totalExp = (clearedMapCount * 20) + (doneTodoCount * 15) + (items.length * 5);
+      const level = Math.floor(totalExp / 50) + 1;
+      const pct = Math.round(((totalExp % 50) / 50) * 100);
+      return { level, pct, totalExp };
+    }
+
+    function checkLevelUp() {
+      const { level } = calculateLevel();
+      if (level > lastKnownLevel) {
+        lastKnownLevel = level;
+        triggerCelebration(45);
+        playSE('levelup');
+        showToast(`🎺 レベルアップ！ Lv.${level} に上がった！`);
+      }
+    }
+
+    function renderAll() {
+      updateHeaderMetrics();
+      renderQuickIslandBar();
+      updateFilterControls();
+      renderCards();
+      renderTodos();
+      renderMemoPage();
+      renderStickies();
+    }
+
+    function updateHeaderMetrics() {
+      const { level, pct } = calculateLevel();
+      document.getElementById('player-level').textContent = level;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('progress-text').textContent = `${pct}%`;
+
+      document.getElementById('badge-map').textContent = items.filter(i => i.status !== 'cleared').length;
+      document.getElementById('badge-todo').textContent = todos.filter(t => !t.done).length;
+      document.getElementById('badge-memo').textContent = memoPages.length;
+      document.getElementById('badge-sticky').textContent = stickies.length;
+
+      const todayCount = getTodayClearedCount();
+      document.getElementById('today-cleared-count').textContent = todayCount;
+      const todayBadgeEl = document.getElementById('today-goal-badge');
+      const todayIconEl = document.getElementById('today-goal-icon');
+      if (todayCount >= 3) {
+        todayBadgeEl.className = 'font-rpg flex items-center gap-1 px-2 py-1 rounded bg-emerald-950 border border-emerald-400 text-[11px] sm:text-xs text-emerald-300';
+        todayIconEl.textContent = '👑';
+      } else {
+        todayBadgeEl.className = 'font-rpg flex items-center gap-1 px-2 py-1 rounded bg-slate-900 border border-slate-600 text-[11px] sm:text-xs text-slate-200';
+        todayIconEl.textContent = '🔥';
+      }
+
+      document.getElementById('sample-banner').classList.toggle('hidden', !items.some(i => i.isSample));
+    }
+
+    // =========================================================================
+    // イベントリスナー初期化
+    // =========================================================================
+    function setupEventListeners() {
+      document.getElementById('quick-form').addEventListener('submit', (e) => { e.preventDefault(); addNewItem(); });
+      document.getElementById('todo-form').addEventListener('submit', (e) => { e.preventDefault(); addTodo(); });
+      document.getElementById('sticky-form').addEventListener('submit', (e) => { e.preventDefault(); addSticky(); });
+      document.getElementById('add-island-form').addEventListener('submit', (e) => { e.preventDefault(); addCustomIsland(); });
+      document.getElementById('add-flag-form').addEventListener('submit', (e) => { e.preventDefault(); addCustomFlag(); });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && currentPage === 'map' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+          e.preventDefault();
+          document.getElementById('search-input').focus();
+        }
+        if (e.key === 'Escape') {
+          closeIslandModal();
+          closeFlagModal();
+          closeConfirmModal();
+        }
+      });
+
+      document.querySelectorAll('.status-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playSE('click');
+          filterStatus = btn.dataset.status;
+          updateFilterControls();
+          renderCards();
+        });
+      });
+
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value.trim().toLowerCase();
+        clearSearchBtn.classList.toggle('hidden', searchQuery.length === 0);
+        renderCards();
+      });
+      clearSearchBtn.addEventListener('click', () => {
+        searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        renderCards();
+      });
+
+      const menuBtn = document.getElementById('menu-toggle-btn');
+      const dataMenu = document.getElementById('data-menu');
+      menuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        playSE('click');
+        dataMenu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', () => dataMenu.classList.add('hidden'));
+    }
+
+    // =========================================================================
+    // PAGE 1: 📋 チェックリスト ロジック
+    // =========================================================================
+    function getIslandInfo(islandId) {
+      const found = islands.find(i => i.id === islandId);
+      if (found) return { id: found.id, emoji: found.emoji, label: found.label, full: `${found.emoji} ${found.label}` };
+      const fb = islands[0] || DEFAULT_ISLANDS[0];
+      return { id: fb.id, emoji: fb.emoji, label: fb.label, full: `${fb.emoji} ${fb.label}` };
+    }
+
+    function normalizeItem(rawItem) {
+      if (!rawItem || !rawItem.word) return null;
+      let status = rawItem.status;
+      if (status === 'researching') status = 'investigating';
+      if (!STATUSES[status]) status = 'unknown';
+      return {
+        id: rawItem.id || ('item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+        word: String(rawItem.word),
+        island: rawItem.island || (islands[0]?.id || 'shopping'),
+        context: String(rawItem.context || ''),
+        translation: String(rawItem.translation || ''),
+        status: status,
+        isSample: Boolean(rawItem.isSample),
+        createdAt: rawItem.createdAt || new Date().toISOString(),
+        clearedAt: rawItem.clearedAt || (status === 'cleared' ? new Date().toISOString() : null)
+      };
+    }
+
+    function selectCaptureIsland(islandId) { playSE('click'); selectedCaptureIsland = islandId; renderQuickIslandBar(); }
+    function selectFilterIsland(islandId) { playSE('click'); filterIsland = islandId; updateFilterControls(); renderCards(); }
+
+    function renderQuickIslandBar() {
+      const bar = document.getElementById('quick-island-bar');
+      const pillsHtml = islands.map(isl => {
+        const activeClasses = isl.id === selectedCaptureIsland ? 'bg-rpg-gold text-slate-950 border-rpg-gold' : 'bg-slate-800 text-slate-200 border-slate-600 hover:bg-slate-700';
+        return `<button type="button" onclick="selectCaptureIsland('${isl.id}')" class="font-rpg px-2.5 py-1.5 sm:py-1 rounded border text-xs transition-all cursor-pointer shrink-0 ${activeClasses}">${escapeHtml(isl.emoji)} ${escapeHtml(isl.label)}</button>`;
+      }).join('');
+      bar.innerHTML = pillsHtml + `<button type="button" onclick="openIslandModal()" class="font-rpg px-2.5 py-1.5 sm:py-1 rounded border border-dashed border-emerald-400 bg-emerald-950/60 hover:bg-emerald-900 text-emerald-300 text-xs cursor-pointer shrink-0">＋ 追加・並替</button>`;
+    }
+
+    function addNewItem() {
+      const wordInput = document.getElementById('input-word');
+      const contextInput = document.getElementById('input-context');
+      const word = wordInput.value.trim();
+      if (!word) return;
+
+      const newItem = {
+        id: 'item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        word,
+        island: selectedCaptureIsland,
+        context: contextInput.value.trim(),
+        translation: '',
+        status: 'unknown',
+        isSample: false,
+        createdAt: new Date().toISOString(),
+        clearedAt: null
+      };
+
+      items.unshift(newItem);
+      saveAllToLocal();
+      wordInput.value = '';
+      contextInput.value = '';
+      if (filterStatus === 'cleared') filterStatus = 'all';
+      updateHeaderMetrics();
+      updateFilterControls();
+      renderCards(newItem.id);
+      playSE('add');
+      checkLevelUp();
+      showToast(`👾 「${escapeHtml(word)}」を記録した！ (+5 EXP)`);
+    }
+
+    function setStatus(id, newStatus) {
+      const item = items.find(i => i.id === id);
+      if (!item || item.status === newStatus) return;
+
+      const prevStatus = item.status;
+      item.status = newStatus;
+      if (newStatus === 'cleared') {
+        item.clearedAt = new Date().toISOString();
+        triggerCelebration(24);
+        playSE('clear');
+      } else {
+        item.clearedAt = null;
+        playSE('click');
+      }
+
+      saveAllToLocal();
+      updateHeaderMetrics();
+      updateFilterControls();
+      renderCards();
+
+      if (newStatus === 'cleared' && prevStatus !== 'cleared') {
+        checkLevelUp();
+        showToast(getTodayClearedCount() === 3 ? '👑 デイリー討伐目標（3件）達成！' : `⚔️ 「${escapeHtml(item.word)}」を討伐！ (+20 EXP)`);
+      }
+    }
+
+    function startInlineEdit(id, field) {
+      inlineEditingField = { id, field };
+      renderCards();
+      setTimeout(() => {
+        const el = document.getElementById(`inline-input-${id}-${field}`);
+        if (el) { el.focus(); if (el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length); }
+      }, 20);
+    }
+
+    function commitInlineEdit(id, field, markCleared = false) {
+      if (!inlineEditingField || inlineEditingField.id !== id || inlineEditingField.field !== field) return;
+      const el = document.getElementById(`inline-input-${id}-${field}`);
+      const item = items.find(i => i.id === id);
+      inlineEditingField = null;
+      if (!el || !item) { renderCards(); return; }
+
+      const newVal = el.value.trim();
+      if (field === 'word' && !newVal) { showToast('タイトルは空にできません', 'error'); renderCards(); return; }
+      item[field] = newVal;
+      if (markCleared && item.status !== 'cleared') {
+        item.status = 'cleared';
+        item.clearedAt = new Date().toISOString();
+        triggerCelebration(24);
+        playSE('clear');
+        checkLevelUp();
+      } else {
+        playSE('click');
+      }
+      saveAllToLocal();
+      updateHeaderMetrics();
+      updateFilterControls();
+      renderCards();
+    }
+
+    function handleInlineKeydown(e, id, field) {
+      if (e.key === 'Escape') { inlineEditingField = null; renderCards(); }
+      else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commitInlineEdit(id, field, false); }
+    }
+
+    function requestDeleteItem(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      openConfirmModal('消去しますか？', `「${item.word}」をリストから消去します。`, () => {
+        items = items.filter(i => i.id !== id);
+        if (inlineEditingField && inlineEditingField.id === id) inlineEditingField = null;
+        saveAllToLocal();
+        updateHeaderMetrics();
+        updateFilterControls();
+        renderCards();
+        playSE('delete');
+        showToast('消去しました');
+      });
+    }
+
+    function clearSampleData() {
+      items = items.filter(i => !i.isSample);
+      saveAllToLocal();
+      updateHeaderMetrics();
+      updateFilterControls();
+      renderCards();
+      playSE('click');
+      showToast('サンプルを消去した！いざ冒険へ！');
+    }
+
+    function getTodayClearedCount() {
+      const todayStr = new Date().toDateString();
+      return items.filter(item => item.status === 'cleared' && item.clearedAt && new Date(item.clearedAt).toDateString() === todayStr).length;
+    }
+
+    function updateFilterControls() {
+      const counts = {
+        all: items.length,
+        unknown: items.filter(i => i.status === 'unknown').length,
+        investigating: items.filter(i => i.status === 'investigating').length,
+        cleared: items.filter(i => i.status === 'cleared').length
+      };
+      document.querySelectorAll('.status-tab').forEach(btn => {
+        const st = btn.dataset.status;
+        const badge = btn.querySelector('.count-badge');
+        if (badge) badge.textContent = counts[st];
+        if (st === filterStatus) { btn.classList.add('bg-slate-700', 'text-rpg-gold'); btn.classList.remove('text-slate-400', 'hover:text-white'); }
+        else { btn.classList.remove('bg-slate-700', 'text-rpg-gold'); btn.classList.add('text-slate-400', 'hover:text-white'); }
+      });
+
+      const filterBar = document.getElementById('island-filter-bar');
+      const allChipClass = filterIsland === 'all' ? 'bg-rpg-gold text-slate-950 border-rpg-gold' : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800';
+      const dynamicChips = islands.map(isl => {
+        const chipClass = filterIsland === isl.id ? 'bg-rpg-gold text-slate-950 border-rpg-gold' : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800';
+        return `<button type="button" onclick="selectFilterIsland('${isl.id}')" class="font-rpg px-2.5 py-1.5 sm:py-1 rounded text-xs border transition-all cursor-pointer shrink-0 ${chipClass}">${escapeHtml(isl.emoji)} ${escapeHtml(isl.label)}</button>`;
+      }).join('');
+      filterBar.innerHTML = `<span class="font-rpg text-[11px] text-slate-400 mr-0.5 shrink-0">絞込:</span><button type="button" onclick="selectFilterIsland('all')" class="font-rpg px-2.5 py-1.5 sm:py-1 rounded text-xs border transition-all cursor-pointer shrink-0 ${allChipClass}">すべて</button>${dynamicChips}`;
+    }
+
+    function renderCards(newlyAddedId = null) {
+      const container = document.getElementById('cards-container');
+      const emptyState = document.getElementById('empty-state');
+      const filtered = items.filter(item => {
+        if (filterStatus !== 'all' && item.status !== filterStatus) return false;
+        if (filterIsland !== 'all' && item.island !== filterIsland) return false;
+        if (searchQuery && !`${item.word} ${item.context} ${item.translation} ${getIslandInfo(item.island).label}`.toLowerCase().includes(searchQuery)) return false;
+        return true;
+      });
+      if (filtered.length === 0) { container.innerHTML = ''; emptyState.classList.remove('hidden'); return; }
+      emptyState.classList.add('hidden');
+
+      container.innerHTML = filtered.map(item => {
+        const st = STATUSES[item.status] || STATUSES.unknown;
+        const isl = getIslandInfo(item.island);
+        const animClass = item.id === newlyAddedId ? 'animate-pop' : '';
+        const isEditingWord = inlineEditingField?.id === item.id && inlineEditingField?.field === 'word';
+        const isEditingContext = inlineEditingField?.id === item.id && inlineEditingField?.field === 'context';
+        const isEditingTrans = inlineEditingField?.id === item.id && inlineEditingField?.field === 'translation';
+
+        return `
+          <article class="rpg-card ${st.cardBorder} p-3.5 sm:p-4 flex flex-col justify-between gap-2 ${animClass}">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-rpg inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 border border-slate-600 text-[11px] text-slate-200">${escapeHtml(isl.full)}</span>
+                  <span class="font-rpg text-[10px] px-1.5 py-0.5 rounded border ${st.badgeBg}">${st.label}</span>
+                </div>
+                <div class="flex items-center bg-slate-900 p-0.5 rounded border border-slate-700 shrink-0">
+                  <button type="button" onclick="setStatus('${item.id}', 'unknown')" class="px-2 py-1 rounded text-xs cursor-pointer ${item.status === 'unknown' ? 'bg-rose-600 text-white' : 'text-slate-400'}">👾</button>
+                  <button type="button" onclick="setStatus('${item.id}', 'investigating')" class="px-2 py-1 rounded text-xs cursor-pointer ${item.status === 'investigating' ? 'bg-sky-600 text-white' : 'text-slate-400'}">🔍</button>
+                  <button type="button" onclick="setStatus('${item.id}', 'cleared')" class="px-2 py-1 rounded text-xs cursor-pointer ${item.status === 'cleared' ? 'bg-emerald-600 text-white' : 'text-slate-400'}">✅</button>
+                </div>
+              </div>
+              ${isEditingWord
+                ? `<input id="inline-input-${item.id}-word" type="text" value="${escapeHtml(item.word)}" onblur="commitInlineEdit('${item.id}', 'word')" onkeydown="handleInlineKeydown(event, '${item.id}', 'word')" class="rpg-input w-full px-2.5 py-1 text-sm font-bold mb-1.5" />`
+                : `<h2 onclick="startInlineEdit('${item.id}', 'word')" class="text-sm sm:text-base font-bold text-white leading-snug mb-1.5 cursor-pointer hover:text-rpg-gold ${item.status === 'cleared' ? 'line-through text-slate-400' : ''}">${escapeHtml(item.word)}</h2>`}
+              ${isEditingContext
+                ? `<input id="inline-input-${item.id}-context" type="text" value="${escapeHtml(item.context)}" onblur="commitInlineEdit('${item.id}', 'context')" onkeydown="handleInlineKeydown(event, '${item.id}', 'context')" class="rpg-input w-full px-2.5 py-1 text-xs mb-2" />`
+                : (item.context
+                  ? `<p onclick="startInlineEdit('${item.id}', 'context')" class="text-xs text-slate-300 leading-relaxed mb-2 flex items-start gap-1.5 cursor-pointer"><span>💬</span><span>${escapeHtml(item.context)}</span></p>`
+                  : `<button type="button" onclick="startInlineEdit('${item.id}', 'context')" class="text-[11px] text-slate-400 mb-2 cursor-pointer">💬 + サブメモ</button>`)}
+              ${isEditingTrans
+                ? `<div class="mt-1.5 rounded bg-slate-900 border-2 border-emerald-500 p-2.5">
+                    <textarea id="inline-input-${item.id}-translation" rows="2" placeholder="メモを入力" onblur="commitInlineEdit('${item.id}', 'translation')" onkeydown="handleInlineKeydown(event, '${item.id}', 'translation')" class="w-full text-xs text-white bg-transparent focus:outline-none resize-none">${escapeHtml(item.translation)}</textarea>
+                    <div class="flex items-center justify-end gap-1.5 mt-1.5 pt-1.5 border-t border-slate-700">
+                      ${item.status !== 'cleared' ? `<button type="button" onmousedown="event.preventDefault(); commitInlineEdit('${item.id}', 'translation', true)" class="rpg-btn px-2.5 py-1 bg-emerald-600 text-white font-rpg text-[11px] cursor-pointer">保存して✅討伐</button>` : ''}
+                      <button type="button" onmousedown="event.preventDefault(); commitInlineEdit('${item.id}', 'translation', false)" class="rpg-btn px-2.5 py-1 bg-slate-700 text-white font-rpg text-[11px] cursor-pointer">保存</button>
+                    </div>
+                  </div>`
+                : (item.translation
+                  ? `<div onclick="startInlineEdit('${item.id}', 'translation')" class="mt-1.5 rounded bg-slate-900/90 border border-emerald-500/40 p-2 text-xs text-emerald-100 whitespace-pre-wrap cursor-pointer">${escapeHtml(item.translation)}</div>`
+                  : `<button type="button" onclick="startInlineEdit('${item.id}', 'translation')" class="mt-1.5 w-full text-left rounded border border-dashed border-slate-600 px-3 py-1.5 text-[11px] text-slate-400 cursor-pointer">✍️ 詳細メモを書く...</button>`)}
+            </div>
+            <div class="flex items-center justify-between pt-1.5 border-t border-slate-700/70 font-rpg text-[11px] text-slate-400">
+              <span>${formatRelativeTime(item.createdAt)}</span>
+              <button type="button" onclick="requestDeleteItem('${item.id}')" class="px-2 py-0.5 rounded hover:bg-rose-950 text-slate-400 hover:text-rose-400 cursor-pointer">消去</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // PAGE 2: ⚔️ クエスト（TODO）ロジック
+    // =========================================================================
+    function addTodo() {
+      const titleEl = document.getElementById('todo-title');
+      const title = titleEl.value.trim();
+      if (!title) return;
+      todos.unshift({
+        id: 'todo-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        title,
+        rank: document.getElementById('todo-rank').value,
+        due: document.getElementById('todo-due').value.trim(),
+        done: false,
+        createdAt: new Date().toISOString()
+      });
+      titleEl.value = '';
+      document.getElementById('todo-due').value = '';
+      saveAllToLocal();
+      updateHeaderMetrics();
+      renderTodos();
+      playSE('add');
+      showToast(`📜 クエスト「${escapeHtml(title)}」を受注！`);
+    }
+
+    function toggleTodo(id) {
+      const t = todos.find(x => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      if (t.done) { triggerCelebration(22); playSE('clear'); checkLevelUp(); showToast('🏆 クエスト達成！ (+15 EXP)'); }
+      else { playSE('click'); }
+      saveAllToLocal();
+      updateHeaderMetrics();
+      renderTodos();
+    }
+
+    function deleteTodo(id) {
+      todos = todos.filter(x => x.id !== id);
+      saveAllToLocal();
+      updateHeaderMetrics();
+      renderTodos();
+      playSE('delete');
+    }
+
+    function setTodoFilter(f) { playSE('click'); todoFilter = f; renderTodos(); }
+
+    function clearCompletedTodos() {
+      const doneCount = todos.filter(t => t.done).length;
+      if (doneCount === 0) { showToast('達成済みのクエストはありません'); return; }
+      todos = todos.filter(t => !t.done);
+      saveAllToLocal();
+      updateHeaderMetrics();
+      renderTodos();
+      playSE('delete');
+      showToast(`達成済み ${doneCount}件 を整理しました`);
+    }
+
+    function renderTodos() {
+      document.getElementById('todo-active-count').textContent = todos.filter(t => !t.done).length;
+      document.getElementById('todo-done-count').textContent = todos.filter(t => t.done).length;
+      document.querySelectorAll('.todo-filter-btn').forEach(btn => {
+        if (btn.dataset.todofilter === todoFilter) { btn.classList.add('bg-slate-700', 'text-rpg-gold'); btn.classList.remove('text-slate-400'); }
+        else { btn.classList.remove('bg-slate-700', 'text-rpg-gold'); btn.classList.add('text-slate-400'); }
+      });
+
+      const listEl = document.getElementById('todo-list-container');
+      const filtered = todos.filter(t => todoFilter === 'active' ? !t.done : (todoFilter === 'done' ? t.done : true));
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="rpg-window py-10 px-4 text-center"><div class="text-2xl mb-2">⚔️</div><p class="font-rpg text-sm text-rpg-gold">表示するクエストがないようだ！</p></div>`;
+        return;
+      }
+      const rankBadge = {
+        S: '<span class="font-rpg text-xs px-2 py-0.5 rounded bg-rose-950 border border-rose-500 text-rose-300 shrink-0">🔥 S</span>',
+        A: '<span class="font-rpg text-xs px-2 py-0.5 rounded bg-sky-950 border border-sky-500 text-sky-300 shrink-0">⚔️ A</span>',
+        B: '<span class="font-rpg text-xs px-2 py-0.5 rounded bg-slate-800 border border-slate-500 text-slate-300 shrink-0">🛡️ B</span>'
+      };
+      listEl.innerHTML = filtered.map(t => `
+        <div class="rpg-card px-3.5 py-3 flex items-center justify-between gap-2.5 ${t.done ? 'opacity-60 border-emerald-500/40' : ''}">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <button type="button" onclick="toggleTodo('${t.id}')" class="w-7 h-7 sm:w-6 sm:h-6 rounded border-2 flex items-center justify-center shrink-0 cursor-pointer ${t.done ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-slate-900 border-slate-500'}">${t.done ? '✓' : ''}</button>
+            ${rankBadge[t.rank] || rankBadge.A}
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-bold text-white break-words ${t.done ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</div>
+              ${t.due ? `<div class="font-rpg text-[11px] text-amber-300 mt-0.5">⏳ ${escapeHtml(t.due)}</div>` : ''}
+            </div>
+          </div>
+          <button type="button" onclick="deleteTodo('${t.id}')" class="font-rpg text-xs text-slate-400 hover:text-rose-400 px-2 py-1 shrink-0 cursor-pointer">破棄</button>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // PAGE 3: 📜 メモ帳ロジック
+    // =========================================================================
+    function renderMemoPage() {
+      if (!memoPages || memoPages.length === 0) memoPages = [normalizeMemo(INITIAL_MEMOS[0])];
+      memoPages = memoPages.map(normalizeMemo).filter(Boolean);
+      let current = memoPages.find(m => m.id === activeMemoId) || memoPages[0];
+      activeMemoId = current.id;
+
+      syncMemoFlagSelects();
+      const dateFilterEl = document.getElementById('memo-filter-date');
+      const flagFilterEl = document.getElementById('memo-filter-flag');
+      const searchEl = document.getElementById('memo-search-input');
+
+      const prevDateVal = dateFilterEl.value;
+      const uniqueDates = [...new Set(memoPages.map(m => m.date))].sort((a, b) => b.localeCompare(a));
+      dateFilterEl.innerHTML = '<option value="all">📅 全日付</option>' + uniqueDates.map(d => `<option value="${d}">${d}</option>`).join('');
+      dateFilterEl.value = uniqueDates.includes(prevDateVal) ? prevDateVal : 'all';
+
+      const selectedDate = dateFilterEl.value;
+      const selectedFlag = flagFilterEl.value;
+      const q = searchEl.value.trim().toLowerCase();
+
+      const filtered = memoPages
+        .filter(m => {
+          if (selectedDate !== 'all' && m.date !== selectedDate) return false;
+          if (selectedFlag !== 'all' && m.flag !== selectedFlag) return false;
+          if (q && !`${m.title} ${m.content} ${m.date}`.toLowerCase().includes(q)) return false;
+          return true;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date) || (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+
+      const listEl = document.getElementById('memo-list-container');
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">該当するメモがありません</div>';
+      } else {
+        listEl.innerHTML = filtered.map(m => {
+          const isActive = m.id === activeMemoId;
+          const fl = getMemoFlagInfo(m.flag);
+          const snippet = (m.content || '').replace(/\n/g, ' ').trim();
+          return `
+            <button type="button" onclick="selectMemoPage('${m.id}')" class="w-full text-left p-2.5 rounded border-2 cursor-pointer transition-all ${isActive ? 'bg-slate-800 border-rpg-gold' : 'bg-slate-900 border-slate-700 hover:bg-slate-800/80'}">
+              <div class="flex items-center justify-between gap-1.5 mb-1">
+                <span class="font-rpg text-[10px] text-slate-400">${escapeHtml(m.date)}</span>
+                <span class="font-rpg text-[10px] px-1.5 py-0.2 rounded border ${fl.badgeClass || 'bg-slate-800 text-slate-200 border-slate-500/50'}">${escapeHtml(fl.emoji)} ${escapeHtml(fl.label)}</span>
+              </div>
+              <div class="text-xs font-bold truncate ${isActive ? 'text-rpg-gold' : 'text-slate-100'}">${escapeHtml(m.title || '無題')}</div>
+              ${snippet ? `<div class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(snippet)}</div>` : ''}
+            </button>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('memo-page-date').value = current.date || getTodayDateString();
+      document.getElementById('memo-page-flag').value = current.flag || memoFlags[0].id;
+      document.getElementById('memo-page-title').value = current.title || '';
+      document.getElementById('memo-textarea').value = current.content || '';
+      document.getElementById('memo-char-count').textContent = (current.content || '').length;
+    }
+
+    function selectMemoPage(id) { playSE('click'); activeMemoId = id; renderMemoPage(); }
+
+    function addMemoPage() {
+      const newPage = { id: 'memo-' + Date.now().toString(36), title: `📝 メモ ${memoPages.length + 1}`, content: '', date: getTodayDateString(), flag: memoFlags[0]?.id || 'diary', updatedAt: new Date().toISOString() };
+      memoPages.unshift(newPage);
+      activeMemoId = newPage.id;
+      saveAllToLocal();
+      updateHeaderMetrics();
+      renderMemoPage();
+      playSE('add');
+    }
+
+    function deleteCurrentMemoPage() {
+      if (memoPages.length <= 1) { showToast('最後の1ページは削除できません', 'error'); return; }
+      openConfirmModal('メモを削除しますか？', '書かれている内容もすべて消去されます。', () => {
+        memoPages = memoPages.filter(m => m.id !== activeMemoId);
+        activeMemoId = memoPages[0].id;
+        saveAllToLocal();
+        updateHeaderMetrics();
+        renderMemoPage();
+        playSE('delete');
+        showToast('削除しました');
+      });
+    }
+
+    function updateCurrentMemoDate(val) { const c = memoPages.find(m => m.id === activeMemoId); if (!c) return; c.date = val || getTodayDateString(); c.updatedAt = new Date().toISOString(); saveAllToLocal(); renderMemoPage(); }
+    function updateCurrentMemoFlag(val) { const c = memoPages.find(m => m.id === activeMemoId); if (!c) return; c.flag = val || memoFlags[0].id; c.updatedAt = new Date().toISOString(); saveAllToLocal(); renderMemoPage(); }
+    function updateCurrentMemoTitle(val) { const c = memoPages.find(m => m.id === activeMemoId); if (!c) return; c.title = val; c.updatedAt = new Date().toISOString(); saveAllToLocal(); renderMemoPage(); }
+    function updateCurrentMemoContent(val) { const c = memoPages.find(m => m.id === activeMemoId); if (!c) return; c.content = val; c.updatedAt = new Date().toISOString(); document.getElementById('memo-char-count').textContent = val.length; saveAllToLocal(); }
+    function copyMemoToClipboard() { const text = document.getElementById('memo-textarea').value; if (!text) return; navigator.clipboard.writeText(text).then(() => { playSE('click'); showToast('📋 コピーしました！'); }); }
+
+    // =========================================================================
+    // PAGE 4: 📌 ふせんロジック
+    // =========================================================================
+    function selectStickyColor(color) {
+      playSE('click');
+      selectedStickyColor = color;
+      document.querySelectorAll('.sticky-color-btn').forEach(btn => {
+        if (btn.dataset.color === color) { btn.classList.add('border-white', 'ring-2', 'ring-rpg-gold'); btn.classList.remove('border-slate-700'); }
+        else { btn.classList.remove('border-white', 'ring-2', 'ring-rpg-gold'); btn.classList.add('border-slate-700'); }
+      });
+    }
+
+    function addSticky() {
+      const input = document.getElementById('sticky-input');
+      const text = input.value.trim();
+      if (!text) return;
+      stickies.unshift({ id: 'sticky-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), text, color: selectedStickyColor, pinned: false, createdAt: new Date().toISOString() });
+      input.value = '';
+      saveAllToLocal();
+      updateHeaderMetrics();
+      renderStickies();
+      playSE('add');
+      showToast('📌 ふせんを貼りました！');
+    }
+
+    function toggleStickyPin(id) { const s = stickies.find(x => x.id === id); if (!s) return; s.pinned = !s.pinned; stickies.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)); saveAllToLocal(); renderStickies(); playSE('click'); }
+    function updateStickyText(id, newText) { const s = stickies.find(x => x.id === id); if (!s) return; s.text = newText; saveAllToLocal(); }
+    function deleteSticky(id) { stickies = stickies.filter(x => x.id !== id); saveAllToLocal(); updateHeaderMetrics(); renderStickies(); playSE('delete'); }
+
+    function renderStickies() {
+      const grid = document.getElementById('sticky-grid');
+      const empty = document.getElementById('sticky-empty');
+      if (stickies.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      const colorClassMap = { yellow: 'sticky-yellow', pink: 'sticky-pink', blue: 'sticky-blue', green: 'sticky-green' };
+      grid.innerHTML = stickies.map(s => `
+        <div class="${colorClassMap[s.color] || 'sticky-yellow'} rounded p-3.5 flex flex-col justify-between min-h-[140px] relative animate-pop">
+          <div class="flex items-center justify-between mb-2 pb-1 border-b border-black/10">
+            <button type="button" onclick="toggleStickyPin('${s.id}')" class="text-xs font-bold px-1.5 py-0.5 rounded cursor-pointer ${s.pinned ? 'bg-black/15 text-slate-900' : 'opacity-50'}">${s.pinned ? '📍 固定中' : '📌 固定'}</button>
+            <button type="button" onclick="deleteSticky('${s.id}')" class="text-xs font-bold opacity-60 hover:text-rose-700 px-1.5 cursor-pointer">✕</button>
+          </div>
+          <textarea oninput="updateStickyText('${s.id}', this.value)" rows="4" class="w-full bg-transparent text-sm font-medium leading-relaxed focus:outline-none resize-none flex-1">${escapeHtml(s.text)}</textarea>
+          <div class="text-[10px] opacity-60 text-right mt-1 font-rpg">${formatRelativeTime(s.createdAt)}</div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 島・フラグ管理モーダル
+    // =========================================================================
+    function openIslandModal() { playSE('click'); renderModalIslandsList(); document.getElementById('island-modal').classList.remove('hidden'); }
+    function closeIslandModal() { document.getElementById('island-modal').classList.add('hidden'); }
+
+    function addCustomIsland() {
+      const emoji = document.getElementById('new-island-emoji').value.trim() || '🏝️';
+      const label = document.getElementById('new-island-name').value.trim();
+      if (!label) return;
+      const newIsland = { id: 'isl-' + Date.now().toString(36), emoji, label, isDefault: false };
+      islands.push(newIsland);
+      selectedCaptureIsland = newIsland.id;
+      document.getElementById('new-island-name').value = '';
+      saveAllToLocal(); renderModalIslandsList(); renderQuickIslandBar(); updateFilterControls(); playSE('add'); showToast(`${emoji}「${escapeHtml(label)}」を追加しました！`);
+    }
+
+    function moveIsland(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= islands.length) return;
+      [islands[index], islands[target]] = [islands[target], islands[index]];
+      saveAllToLocal(); renderModalIslandsList(); renderQuickIslandBar(); updateFilterControls(); playSE('click');
+    }
+
+    function deleteIsland(islandId) {
+      if (islands.length <= 1) { showToast('最後の1つは削除できません', 'error'); return; }
+      const target = islands.find(i => i.id === islandId);
+      if (!target) return;
+      islands = islands.filter(i => i.id !== islandId);
+      items.forEach(item => { if (item.island === islandId) item.island = islands[0].id; });
+      if (selectedCaptureIsland === islandId) selectedCaptureIsland = islands[0].id;
+      if (filterIsland === islandId) filterIsland = 'all';
+      saveAllToLocal(); renderModalIslandsList(); renderQuickIslandBar(); updateFilterControls(); renderCards(); playSE('delete'); showToast(`「${escapeHtml(target.label)}」を削除しました`);
+    }
+
+    function renderModalIslandsList() {
+      document.getElementById('modal-islands-list').innerHTML = islands.map((isl, idx) => `
+        <div class="flex items-center justify-between px-3 py-2 rounded bg-slate-900 border border-slate-700 text-xs">
+          <div class="flex items-center gap-2 font-bold text-slate-100 truncate"><span>${escapeHtml(isl.emoji)}</span><span class="truncate">${escapeHtml(isl.label)}</span></div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="moveIsland(${idx}, -1)" ${idx === 0 ? 'disabled class="opacity-25 px-1.5"' : 'class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer"'}>↑</button>
+            <button type="button" onclick="moveIsland(${idx}, 1)" ${idx === islands.length - 1 ? 'disabled class="opacity-25 px-1.5"' : 'class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer"'}>↓</button>
+            <button type="button" onclick="deleteIsland('${isl.id}')" class="ml-1 text-rose-400 hover:underline text-[11px] cursor-pointer px-1">削除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openFlagModal() { playSE('click'); renderModalFlagsList(); document.getElementById('flag-modal').classList.remove('hidden'); }
+    function closeFlagModal() { document.getElementById('flag-modal').classList.add('hidden'); }
+
+    function addCustomFlag() {
+      const emoji = document.getElementById('new-flag-emoji').value.trim() || '🚩';
+      const label = document.getElementById('new-flag-name').value.trim();
+      if (!label) return;
+      memoFlags.push({ id: 'flg-' + Date.now().toString(36), emoji, label, badgeClass: 'bg-emerald-950 text-emerald-300 border-emerald-500/50', isDefault: false });
+      document.getElementById('new-flag-name').value = '';
+      saveAllToLocal(); syncMemoFlagSelects(); renderModalFlagsList(); renderMemoPage(); playSE('add'); showToast(`${emoji}「${escapeHtml(label)}」を追加しました！`);
+    }
+
+    function moveFlag(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= memoFlags.length) return;
+      [memoFlags[index], memoFlags[target]] = [memoFlags[target], memoFlags[index]];
+      saveAllToLocal(); syncMemoFlagSelects(); renderModalFlagsList(); renderMemoPage(); playSE('click');
+    }
+
+    function deleteFlag(flagId) {
+      if (memoFlags.length <= 1) { showToast('最後の1つは削除できません', 'error'); return; }
+      const target = memoFlags.find(f => f.id === flagId);
+      if (!target) return;
+      memoFlags = memoFlags.filter(f => f.id !== flagId);
+      memoPages.forEach(m => { if (m.flag === flagId) m.flag = memoFlags[0].id; });
+      saveAllToLocal(); syncMemoFlagSelects(); renderModalFlagsList(); renderMemoPage(); playSE('delete'); showToast(`「${escapeHtml(target.label)}」を削除しました`);
+    }
+
+    function renderModalFlagsList() {
+      document.getElementById('modal-flags-list').innerHTML = memoFlags.map((fl, idx) => `
+        <div class="flex items-center justify-between px-3 py-2 rounded bg-slate-900 border border-slate-700 text-xs">
+          <div class="flex items-center gap-2 font-bold text-slate-100 truncate"><span>${escapeHtml(fl.emoji)}</span><span class="truncate">${escapeHtml(fl.label)}</span></div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="moveFlag(${idx}, -1)" ${idx === 0 ? 'disabled class="opacity-25 px-1.5"' : 'class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer"'}>↑</button>
+            <button type="button" onclick="moveFlag(${idx}, 1)" ${idx === memoFlags.length - 1 ? 'disabled class="opacity-25 px-1.5"' : 'class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer"'}>↓</button>
+            <button type="button" onclick="deleteFlag('${fl.id}')" class="ml-1 text-rose-400 hover:underline text-[11px] cursor-pointer px-1">削除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 初期化・ユーティリティ
+    // =========================================================================
+    function requestClearAll() {
+      openConfirmModal('データを初期化しますか？', 'すべての記録が消去されます。必要であれば先にJSONバックアップを書き出してください。', () => {
+        islands = [...DEFAULT_ISLANDS];
+        memoFlags = [...DEFAULT_MEMO_FLAGS];
+        selectedCaptureIsland = islands[0].id;
+        syncMemoFlagSelects();
+        items = [];
+        todos = [];
+        memoPages = [normalizeMemo(INITIAL_MEMOS[0])];
+        activeMemoId = memoPages[0].id;
+        stickies = [];
+        saveAllToLocal();
+        renderAll();
+        playSE('delete');
+        showToast('データを初期化しました');
+      });
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+      document.getElementById('confirm-ok-btn').onclick = () => { if (confirmCallback) confirmCallback(); closeConfirmModal(); };
+    }
+    function closeConfirmModal() { document.getElementById('confirm-modal').classList.add('hidden'); confirmCallback = null; }
+
+    function triggerCelebration(count = 24) {
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: count, spread: 55, origin: { y: 0.72 }, colors: ['#FBBF24', '#10B981', '#38BDF8', '#F43F5E'], disableForReducedMotion: true });
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `rpg-window ${type === 'error' ? 'border-rose-500 text-rose-200' : 'border-rpg-gold text-white'} px-3.5 py-2 font-rpg text-xs flex items-center gap-2 animate-pop pointer-events-auto`;
+      toast.innerHTML = `<span class="text-rpg-gold">▶</span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.25s ease'; setTimeout(() => toast.remove(), 250); }, 2800);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function formatRelativeTime(isoString) {
+      if (!isoString) return '';
+      const date = new Date(isoString);
+      const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
+      if (diffSec < 60) return 'たった今';
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)}分前`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}時間前`;
+      return `${date.getMonth() + 1}/${date.getDate()} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function formatDateFile() {
+      const d = new Date();
+      return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDateTimeFile() {
+      const d = new Date();
+      return `${formatDateFile()}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}`;
+    }
+  </script>
+
+  <!-- Service Worker 登録 -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(console.error);
+      });
+    }
+  </script>
+</body>
+</html>
