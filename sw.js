@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-bouken-v2';
+const CACHE_NAME = 'my-bouken-v3';
 const ASSETS = [
   './',
   './index.html',
